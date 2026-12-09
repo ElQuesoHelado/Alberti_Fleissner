@@ -1,33 +1,41 @@
-# Cifrario
+# SHA-2 · Laboratorio de hashes
 
-Aplicación web estática en español para practicar dos cifrados clásicos. El procesamiento se realiza en el navegador; no hay backend ni cuentas.
+Calculadora web de SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224 y SHA-512/256.
+Ejecuta **el archivo Python original del grupo** en el navegador mediante Pyodide; muestra los seis hashes a la vez.
 
-## Métodos
+## Uso
 
-- **Disco de Alberti:** sustitución con dos alfabetos configurables. Los valores iniciales usan discos compatibles de 24 posiciones (alfabeto latino histórico reducido más los dígitos 1–4). Permite giro inicial, incremento y período de cambio en caracteres cifrables; período 1 cambia en cada carácter, período 4 cambia cada cuatro. Las letras se comparan sin distinguir mayúsculas/minúsculas; se puede conservar su caja original o normalizar a mayúsculas. Los caracteres ausentes de los discos se conservan por defecto o se eliminan. Es una variante periódica del método de disco; el sistema histórico podía cambiar el disco en posiciones acordadas e indicarlo en el criptograma.
-- **Rejilla giratoria de Fleissner:** transposición en rejillas cuadradas de 2×2 a 16×16, pares o impares. Elige una perforación por órbita de rotación, sentido horario o antihorario, y si se completan cuatro giros o se detiene al terminar las letras. El filtro puede conservar solo letras/dígitos o todos los caracteres salvo espacios. La salida es la rejilla leída por filas; `X` rellena las celdas restantes y `·` marca posiciones no visitadas cuando se detiene antes de cuatro giros. La configuración guarda opciones y longitud para recuperar el texto filtrado.
+- **Texto UTF-8:** acepta letras de cualquier idioma, tildes, ñ, números, símbolos y emojis. Conserva espacios, mayúsculas y formas Unicode, sin filtros. El texto vacío es válido.
+- **Archivo:** acepta cualquier tipo y calcula sus bytes originales, incluidos BOM y finales de línea. Un archivo vacío también es válido.
+- Cada resultado tiene un botón para copiar. Para comparar con otra calculadora, selecciona el algoritmo y pega su hash hexadecimal en la sección de referencia.
+- El editor del navegador representa los saltos de línea como LF. Para conservar exactamente un archivo con CRLF u otra codificación, utiliza Archivo.
 
-## Compartir mensajes
+La primera carga descarga Pyodide desde su CDN. Los cálculos se realizan en un Worker para mantener la interfaz disponible; los textos y archivos no se envían a un servidor. Se puede cancelar un cálculo y reintentar si la carga falla.
 
-El cifrado produce dos piezas separadas: el **mensaje cifrado** y la **configuración JSON**. Comparte ambas por separado con quien vaya a descifrar. En el otro equipo, selecciona el método, pega cada pieza en su campo y pulsa **Descifrar**. La configuración incluye los parámetros necesarios (y la longitud original para la rejilla), así que estos cifrados son útiles para aprendizaje y demostración, no para mantener mensajes secretos.
+## Desarrollo
 
-Estos métodos son históricos y sirven para enseñanza y demostraciones; no protegen información sensible.
-
-## Desarrollo local
-
-Requiere Node.js 22 o posterior.
+Requiere Node.js 22 o posterior y Python 3.10 o posterior. No hay dependencias npm.
 
 ```sh
-npm install
+npm test
+npm run build
 npm run dev
 ```
 
-Para generar la carpeta de publicación:
+Abre `http://127.0.0.1:4173`. Vuelve a ejecutar el comando después de editar los archivos. La carpeta `dist/` contiene la página completa para publicar.
+
+La implementación Python también funciona por consola:
 
 ```sh
-npm run build
+python3 codigo/sha2.py --texto '¡Hola, Perú! @#$%&* ñ 😊'
+python3 codigo/sha2.py --variante sha512-256 --texto abc
+python3 codigo/sha2.py --archivo resultados/acta_original.txt
 ```
 
 ## GitHub Pages
 
-El workflow `.github/workflows/deploy.yml` construye y publica el sitio en cada push a `main`. En GitHub, configura **Settings → Pages → Build and deployment → Source: GitHub Actions**. Vite configura automáticamente la ruta base con el nombre del repositorio.
+El workflow `.github/workflows/deploy.yml` ejecuta las pruebas, prepara `dist/` y publica cada push a `main`. En **Settings → Pages → Build and deployment**, selecciona **GitHub Actions** si todavía no está configurado.
+
+Dirección del proyecto: https://elquesohelado.github.io/Alberti_Fleissner/
+
+Todas las rutas de recursos son relativas para funcionar bajo el nombre del repositorio. El archivo Python que utiliza la página se copia directamente desde `codigo/sha2.py`, sin mantener una segunda implementación.

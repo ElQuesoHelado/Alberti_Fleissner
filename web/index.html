@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d6b61">
+  <meta name="description" content="Calculadora de las seis funciones SHA-2 con nuestra implementación Python. Acepta texto UTF-8, símbolos, emojis y archivos de cualquier tipo.">
+  <title>SHA-2 · Laboratorio de hashes</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="SHA-2, inicio"><span class="brand-icon" aria-hidden="true">#</span> SHA-2 <span class="brand-detail">Laboratorio de hashes</span></a>
+    <a class="source-link" href="./codigo/sha2.py" download="sha2.py">Descargar código Python</a>
+  </header>
+
+  <main>
+    <div class="intro">
+      <p class="eyebrow">SEGURIDAD · GRUPO 2</p>
+      <h1>Tu entrada. Seis hashes.</h1>
+      <p class="lead">Calcula y compara toda la familia SHA-2 con nuestra implementación Python.</p>
+      <p class="input-notice"><strong>Acepta letras de cualquier idioma, tildes, ñ, números, símbolos y emojis.</strong> El texto se procesa en UTF-8 y conserva espacios y saltos de línea.</p>
+    </div>
+
+    <div class="workspace">
+      <section class="panel input-panel" aria-labelledby="input-title">
+        <div class="section-heading"><div><p class="eyebrow">ENTRADA</p><h2 id="input-title">¿Qué quieres comprobar?</h2></div><span class="local-badge">Cálculo local</span></div>
+
+        <div class="tabs" role="tablist" aria-label="Tipo de entrada">
+          <button type="button" id="text-tab" role="tab" aria-selected="true" aria-controls="text-panel" tabindex="0">Texto UTF-8</button>
+          <button type="button" id="file-tab" role="tab" aria-selected="false" aria-controls="file-panel" tabindex="-1">Archivo</button>
+        </div>
+
+        <div id="text-panel" role="tabpanel" aria-labelledby="text-tab">
+          <label for="text">Texto original</label>
+          <textarea id="text" rows="8" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="Escribe o pega cualquier texto…&#10;Por ejemplo: ¡Hola, Perú! @#$%&amp;* ñ 😊" aria-describedby="text-help input-size"></textarea>
+          <p id="text-help" class="help">Se calcula exactamente el texto introducido. El texto vacío también tiene hash.</p>
+          <div class="examples" aria-label="Ejemplos"><span>Probar con</span><button type="button" data-example="abc">abc</button><button type="button" data-example="unicode">Símbolos y emojis</button><button type="button" data-example="empty">Vacío</button></div>
+        </div>
+
+        <div id="file-panel" role="tabpanel" aria-labelledby="file-tab" hidden>
+          <label for="file">Selecciona un archivo</label>
+          <div class="file-box"><span class="file-icon" aria-hidden="true">↳</span><input type="file" id="file" aria-describedby="file-help input-size"><p id="file-name">Cualquier tipo de archivo, incluidos archivos vacíos.</p></div>
+          <p id="file-help" class="help">Se leen sus bytes originales. Úsalo para comparar archivos con tildes, BOM o saltos de línea de Windows.</p>
+          <p class="help">Archivos de prueba: <a href="./ejemplos/acta_original.txt" download>acta original</a> · <a href="./ejemplos/acta_modificada.txt" download>acta modificada</a>.</p>
+        </div>
+
+        <div class="input-meta"><span id="input-size">0 bytes UTF-8</span><span>Sin filtros de caracteres</span></div>
+        <button type="button" id="calculate" class="primary-button" disabled>Calcular los seis hashes</button>
+        <div class="engine-status" role="status" aria-live="polite"><span id="engine-message">Preparando calculadora… La primera carga puede tardar.</span><button type="button" id="retry" class="text-button" hidden>Reintentar</button><button type="button" id="cancel" class="text-button" hidden>Cancelar</button></div>
+        <p id="operation-error" class="error-message" role="alert" hidden></p>
+
+        <section class="verification" aria-labelledby="verification-title">
+          <h3 id="verification-title">Comparar con otra herramienta</h3>
+          <p class="help">Pega el hash de referencia para verificar que coincide.</p>
+          <label for="reference-algorithm">Algoritmo de la referencia</label>
+          <select id="reference-algorithm"></select>
+          <label for="reference">Hash de referencia</label>
+          <textarea id="reference" class="reference-field mono" rows="3" spellcheck="false" autocomplete="off" placeholder="Pega únicamente el hash hexadecimal…"></textarea>
+          <p id="verification-message" class="verification-message" role="status" aria-live="polite">Pega un hash de otra herramienta para comprobarlo.</p>
+        </section>
+      </section>
+
+      <section class="results-panel" aria-labelledby="results-title">
+        <div class="results-heading"><div><p class="eyebrow">RESULTADOS</p><h2 id="results-title">La familia SHA-2 completa</h2></div><span class="format-label">HEXADECIMAL</span></div>
+        <div id="results" class="result-grid"></div>
+        <p id="results-message" class="results-note" role="status" aria-live="polite">Introduce texto o elige un archivo y pulsa Calcular los seis hashes.</p>
+        <p class="comparison-tip"><strong>Para comparar:</strong> elige el mismo algoritmo y UTF-8 en la otra herramienta, con HMAC desactivado. Un espacio o un salto de línea cambia el resultado. En el editor de texto los saltos se representan como LF; el modo Archivo conserva sus bytes exactos.</p>
+      </section>
+    </div>
+
+    <footer><span>Los cálculos se realizan en tu navegador. Tu entrada no se envía a un servidor.</span><a href="https://github.com/ElQuesoHelado/Alberti_Fleissner" target="_blank" rel="noopener noreferrer">Repositorio del proyecto</a></footer>
+  </main>
+</body>
+</html>
