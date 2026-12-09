@@ -15,28 +15,6 @@ let pending = true;
 let timer = null;
 let composing = false;
 
-function selectPage(page) {
-  for (const name of ['calculator', 'code']) {
-    const selected = name === page;
-    get(`${name}-tab`).setAttribute('aria-selected', String(selected));
-    get(`${name}-tab`).tabIndex = selected ? 0 : -1;
-    get(`${name}-panel`).hidden = !selected;
-  }
-}
-
-for (const name of ['calculator', 'code']) {
-  get(`${name}-tab`).addEventListener('click', () => selectPage(name));
-  get(`${name}-tab`).addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? 'calculator' : event.key === 'End' ? 'code'
-      : name === 'calculator' ? 'code' : 'calculator';
-    selectPage(next);
-    get(`${next}-tab`).focus();
-  });
-}
-selectPage('calculator');
-
 for (const algorithm of ALGORITHMS) {
   const card = document.createElement('article');
   card.className = `hash-card${algorithm.id === 'sha256' ? ' featured' : ''}`;

@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+const navigation = html.match(/<script id="page-navigation">([\s\S]*?)<\/script>/)[1];
 
 class Element {
   constructor() {
@@ -54,6 +59,7 @@ async function setup(t) {
       else delete globalThis[name];
     }
   });
+  runInNewContext(navigation, { document: globalThis.document });
   await import(`../web/app.js?test=${Math.random()}`);
   const worker = Worker.instances[0];
   const finish = (message, value = 'digest') => {
@@ -212,4 +218,17 @@ test('navega entre Calculadora y Codigo con flechas, Inicio y Fin', async t => {
   assert.equal(get('code-panel').hidden, false);
   press('code-tab', 'Home');
   assert.equal(get('calculator-panel').hidden, false);
+});
+
+test('Codigo funciona aunque no se cargue ningún módulo de la calculadora', () => {
+  const elements = Object.fromEntries(['calculator-tab', 'calculator-panel', 'code-tab', 'code-panel']
+    .map(id => [id, new Element()]));
+  // Only the actual inline navigation and four DOM elements: no imports, worker, Python or network.
+  runInNewContext(navigation, { document: { getElementById: id => elements[id] } });
+  elements['code-tab'].emit('click');
+  assert.equal(elements['code-panel'].hidden, false);
+  assert.equal(elements['calculator-panel'].hidden, true);
+  elements['calculator-tab'].emit('click');
+  assert.equal(elements['code-panel'].hidden, true);
+  assert.equal(elements['calculator-panel'].hidden, false);
 });
