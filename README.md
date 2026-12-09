@@ -12,6 +12,8 @@ Ejecuta **el archivo Python original del grupo** en el navegador mediante Pyodid
 
 La primera carga descarga Pyodide desde su CDN. Los cálculos se realizan en un Worker para mantener la interfaz disponible; los textos y archivos no se envían a un servidor. Se puede cancelar un cálculo y reintentar si la carga falla.
 
+La pestaña **Codigo** muestra cinco fragmentos comentados del algoritmo real: relleno, expansión de palabras, funciones sigma, rondas y salida. Al volver a **Calculadora** se conserva la entrada y los resultados.
+
 ## Desarrollo
 
 Requiere Node.js 22 o posterior y Python 3.10 o posterior. No hay dependencias npm.

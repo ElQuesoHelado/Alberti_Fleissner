@@ -173,3 +173,43 @@ test('editar invalida inmediatamente copiar y comparar hasta recibir el resultad
   assert.equal(copy.disabled, false);
   assert.equal(get('verification-message').dataset.state, 'different');
 });
+
+test('las pestañas conservan entrada, referencia y resultados sin reiniciar el cálculo', async t => {
+  const { get, worker, Worker, finish, output } = await setup(t);
+  assert.equal(get('calculator-panel').hidden, false);
+  assert.equal(get('code-panel').hidden, true);
+  get('text').value = 'Hola 😊'; get('text').emit('input');
+  worker.emit({ type: 'ready' }); t.mock.timers.tick(250);
+  finish(worker.messages.at(-1), 'resultado');
+  get('reference').value = 'a'.repeat(64);
+  const requests = worker.messages.length;
+  get('code-tab').emit('click');
+  assert.equal(get('calculator-panel').hidden, true);
+  assert.equal(get('code-panel').hidden, false);
+  assert.equal(get('code-tab').attributes.get('aria-selected'), 'true');
+  assert.equal(get('code-tab').tabIndex, 0);
+  assert.equal(get('calculator-tab').tabIndex, -1);
+  get('calculator-tab').emit('click');
+  assert.equal(get('text').value, 'Hola 😊');
+  assert.equal(get('reference').value, 'a'.repeat(64));
+  assert.equal(output(), 'resultado');
+  assert.equal(worker.messages.length, requests);
+  assert.equal(Worker.instances.length, 1);
+});
+
+test('navega entre Calculadora y Codigo con flechas, Inicio y Fin', async t => {
+  const { get } = await setup(t);
+  const press = (tab, key) => {
+    let prevented = false;
+    get(tab).emit('keydown', { key, preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+  };
+  press('calculator-tab', 'ArrowRight');
+  assert.equal(get('code-panel').hidden, false);
+  press('code-tab', 'ArrowLeft');
+  assert.equal(get('calculator-panel').hidden, false);
+  press('calculator-tab', 'End');
+  assert.equal(get('code-panel').hidden, false);
+  press('code-tab', 'Home');
+  assert.equal(get('calculator-panel').hidden, false);
+});

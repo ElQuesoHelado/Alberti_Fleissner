@@ -21,7 +21,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px max(28px, calc((100vw - 1280px) / 2)); background: white; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 12px; color: #172c35; font-size: 22px; font-weight: 800; text-decoration: none; letter-spacing: -.7px; }
 .brand-icon { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 10px; color: white; background: var(--accent); font: 700 28px var(--mono); }
-main { max-width: 1336px; margin: auto; padding: 46px 28px 0; }
+main { max-width: 1336px; margin: auto; padding: 32px 28px 40px; }
 .intro { max-width: 940px; margin-bottom: 32px; }
 .eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 750; letter-spacing: 1.5px; color: var(--accent); }
 h1 { margin: 0; font-size: clamp(32px, 4vw, 48px); letter-spacing: -1.8px; font-weight: 750; line-height: 1.15; }
@@ -37,6 +37,26 @@ h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -.5px; }
 .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 24px; border-radius: 9px; background: #edf2f4; }
 .tabs button { flex: 1; min-height: 42px; border: 1px solid transparent; border-radius: 6px; color: var(--muted); background: transparent; font-size: 14px; font-weight: 650; }
 .tabs button[aria-selected=true] { color: var(--accent); background: white; border-color: #dce6e6; box-shadow: 0 2px 3px #172c3506; }
+.page-tabs { max-width: 380px; margin-bottom: 30px; }
+.code-panel { max-width: 980px; }
+.code-intro { margin-bottom: 30px; }
+.code-intro .help { max-width: 780px; }
+.code-section { margin-bottom: 28px; }
+.code-section h3 { font-size: 20px; letter-spacing: -.3px; }
+.code-section > p { margin: 9px 0 14px; color: var(--muted); font-size: 15px; line-height: 1.7; }
+.code-section pre { margin: 0; padding: 23px; border: 1px solid #263f4b; border-radius: 10px; background: #152932; color: #e2edf1; overflow-x: auto; tab-size: 4; }
+.code-section pre code { font: 14px/1.85 var(--mono); white-space: pre; }
+.code-comment { color: #8dd3b5; }
+.code-section pre:focus-visible, .table-scroll:focus-visible { outline: 3px solid #30a499; outline-offset: 4px; }
+.variant-note { padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+.variant-note p { color: var(--muted); font-size: 14px; line-height: 1.8; }
+.variant-note p:last-child { margin-bottom: 0; }
+.variant-note code { font-family: var(--mono); }
+.table-scroll { max-width: 100%; margin-top: 20px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; white-space: nowrap; }
+th, td { padding: 11px 13px; border-bottom: 1px solid var(--line); }
+thead th { color: #365e61; background: #f0f6f5; }
+tbody th { font-weight: 600; }
 label { display: block; margin: 0 0 9px; font-size: 14px; font-weight: 650; }
 textarea, select { display: block; width: 100%; border: 1px solid #cad8de; border-radius: 8px; padding: 13px; color: #172c35; background: white; outline: none; }
 textarea { min-height: 192px; resize: vertical; font-size: 16px; line-height: 1.7; }
@@ -81,8 +101,6 @@ select { appearance: none; padding-right: 38px; margin-bottom: 18px; font-size: 
 input[type=file] { max-width: 100%; font-size: 14px; }
 input::file-selector-button { margin: 0 10px 8px 0; padding: 9px 10px; border: 1px solid #b9d4cd; border-radius: 5px; background: white; color: #24584d; font: inherit; cursor: pointer; }
 #file-name { margin-bottom: 0; color: var(--muted); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
-footer { display: flex; justify-content: space-between; gap: 18px; margin-top: 43px; padding: 25px 0 30px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); line-height: 1.65; }
-footer a { white-space: nowrap; }
 @media (max-width: 1050px) {
   .workspace { grid-template-columns: minmax(320px, .95fr) minmax(0, 1.05fr); gap: 20px; }
   .result-grid { grid-template-columns: 1fr; }
@@ -91,7 +109,7 @@ footer a { white-space: nowrap; }
 }
 @media (max-width: 760px) {
   .topbar { padding: 16px 20px; gap: 15px; }
-  main { padding: 30px 18px 0; }
+  main { padding: 24px 18px 32px; }
   .intro { margin-bottom: 25px; }
   h1 { letter-spacing: -1px; }
   .lead { font-size: 16px; }
@@ -99,7 +117,6 @@ footer a { white-space: nowrap; }
   .panel { padding: 23px 20px; }
   .results-panel { padding: 0; }
   .result-grid { grid-template-columns: 1fr 1fr; }
-  footer { flex-direction: column; gap: 9px; margin-top: 30px; }
 }
 @media (max-width: 480px) {
   .result-grid { grid-template-columns: 1fr; }

@@ -16,6 +16,12 @@
   </header>
 
   <main>
+    <div class="tabs page-tabs" role="tablist" aria-label="Secciones de la página">
+      <button type="button" id="calculator-tab" role="tab" aria-selected="true" aria-controls="calculator-panel" tabindex="0">Calculadora</button>
+      <button type="button" id="code-tab" role="tab" aria-selected="false" aria-controls="code-panel" tabindex="-1">Codigo</button>
+    </div>
+
+    <div id="calculator-panel" role="tabpanel" aria-labelledby="calculator-tab">
     <div class="intro">
       <p class="eyebrow">SEGURIDAD · GRUPO 2</p>
       <h1>Calculadora SHA-2</h1>
@@ -69,7 +75,127 @@
       </section>
     </div>
 
-    <footer><span>Los cálculos se realizan en tu navegador. Tu entrada no se envía a un servidor.</span><a href="https://github.com/ElQuesoHelado/Alberti_Fleissner" target="_blank" rel="noopener noreferrer">Repositorio del proyecto</a></footer>
+    </div>
+
+    <section id="code-panel" class="code-panel" role="tabpanel" aria-labelledby="code-tab" hidden>
+      <div class="code-intro">
+        <h1>Código SHA-2</h1>
+        <p class="lead">Fragmentos del algoritmo utilizado por la calculadora, con comentarios por etapa.</p>
+        <p class="help">Se omiten la interfaz, los argumentos de consola y las validaciones auxiliares. Los fragmentos forman parte de las mismas funciones; se muestran separados para explicar cada paso.</p>
+      </div>
+      <section class="code-section" aria-labelledby="padding-title">
+        <h3 id="padding-title">Preparar el mensaje</h3>
+        <p>Añadir el relleno y la longitud original para obtener bloques completos.</p>
+        <pre tabindex="0" aria-label="Preparar el mensaje"><code data-source="padding"><span class="code-comment"># w es el tamaño de palabra: 32 o 64 bits.</span>
+mascara = (1 &lt;&lt; w) - 1
+bloque_bytes = 16 * (w // 8)
+longitud_bytes = w // 4  <span class="code-comment"># 8 para SHA-256; 16 para SHA-512.</span>
+longitud_bits = len(datos) * 8
+mensaje = bytearray(datos)
+<span class="code-comment"># Añadir un bit 1 seguido de siete bits 0.</span>
+mensaje.append(0x80)
+<span class="code-comment"># Completar el bloque dejando espacio para la longitud original.</span>
+ceros = (bloque_bytes - longitud_bytes - len(mensaje)) % bloque_bytes
+mensaje.extend(b&#x27;\x00&#x27; * ceros)
+<span class="code-comment"># Guardar la longitud original en bits, en orden big-endian.</span>
+mensaje.extend(longitud_bits.to_bytes(longitud_bytes, &#x27;big&#x27;))</code></pre>
+      </section>
+
+      <section class="code-section" aria-labelledby="words-title">
+        <h3 id="words-title">Preparar las palabras</h3>
+        <p>Cada bloque comienza con 16 palabras; las restantes se calculan a partir de las anteriores.</p>
+        <pre tabindex="0" aria-label="Preparar las palabras"><code data-source="words"><span class="code-comment"># Recorrer el mensaje bloque por bloque.</span>
+for inicio in range(0, len(mensaje), bloque_bytes):
+    bloque = mensaje[inicio:inicio + bloque_bytes]
+    paso = w // 8
+    <span class="code-comment"># Leer las 16 palabras iniciales.</span>
+    W = [int.from_bytes(bloque[j:j + paso], &#x27;big&#x27;)
+         for j in range(0, bloque_bytes, paso)]
+    <span class="code-comment"># Expandir a 64 palabras (w=32) u 80 (w=64).</span>
+    for t in range(16, len(_K[w])):
+        W.append((pequena(W[t-2], s1) + W[t-7]
+                  + pequena(W[t-15], s0) + W[t-16]) &amp; mascara)</code></pre>
+      </section>
+
+      <section class="code-section" aria-labelledby="mixing-title">
+        <h3 id="mixing-title">Mezclar los bits</h3>
+        <p>Las funciones sigma combinan rotaciones, desplazamientos y XOR.</p>
+        <pre tabindex="0" aria-label="Mezclar los bits"><code data-source="mixing"><span class="code-comment"># Rotación circular a la derecha en una palabra de w bits.</span>
+def _rotar(x, n, w):
+    return ((x &gt;&gt; n) | (x &lt;&lt; (w - n))) &amp; ((1 &lt;&lt; w) - 1)
+
+<span class="code-comment"># Parámetros y funciones sigma usados dentro de _procesar.</span>
+if w == 32:
+    s0, s1 = (7, 18, 3), (17, 19, 10)
+    S0, S1 = (2, 13, 22), (6, 11, 25)
+else:
+    s0, s1 = (1, 8, 7), (19, 61, 6)
+    S0, S1 = (28, 34, 39), (14, 18, 41)
+
+<span class="code-comment"># Sigma minúscula: dos rotaciones y un desplazamiento.</span>
+def pequena(x, t):
+    return _rotar(x, t[0], w) ^ _rotar(x, t[1], w) ^ (x &gt;&gt; t[2])
+
+<span class="code-comment"># Sigma mayúscula: tres rotaciones.</span>
+def grande(x, t):
+    return _rotar(x, t[0], w) ^ _rotar(x, t[1], w) ^ _rotar(x, t[2], w)</code></pre>
+      </section>
+
+      <section class="code-section" aria-labelledby="rounds-title">
+        <h3 id="rounds-title">Ejecutar las rondas</h3>
+        <p>Las ocho variables se actualizan con las palabras del bloque y las constantes K.</p>
+        <pre tabindex="0" aria-label="Ejecutar las rondas"><code data-source="rounds"><span class="code-comment"># Inicializar una sola vez, antes de recorrer los bloques.</span>
+estado = list(iv)
+
+<span class="code-comment"># Para cada bloque, partir del estado acumulado.</span>
+a, b, c, d, e, f, g, h = estado
+for t, constante in enumerate(_K[w]):
+    <span class="code-comment"># Ch: elegir bits según e. Maj: mayoría de a, b y c.</span>
+    elegir = (e &amp; f) ^ ((~e) &amp; g)
+    mayoria = (a &amp; b) ^ (a &amp; c) ^ (b &amp; c)
+    <span class="code-comment"># Sumar módulo 2**w: la máscara conserva w bits.</span>
+    T1 = (h + grande(e, S1) + elegir + constante + W[t]) &amp; mascara
+    T2 = (grande(a, S0) + mayoria) &amp; mascara
+    <span class="code-comment"># Actualizar las ocho variables de trabajo.</span>
+    a, b, c, d, e, f, g, h = (
+        (T1 + T2) &amp; mascara, a, b, c,
+        (d + T1) &amp; mascara, e, f, g)</code></pre>
+      </section>
+
+      <section class="code-section" aria-labelledby="output-title">
+        <h3 id="output-title">Obtener el hash</h3>
+        <p>Acumular cada bloque y conservar los bytes correspondientes a la variante.</p>
+        <pre tabindex="0" aria-label="Obtener el hash"><code data-source="output"><span class="code-comment"># Al terminar las rondas de cada bloque, acumular su resultado.</span>
+estado = [(x + y) &amp; mascara for x, y in
+          zip(estado, (a, b, c, d, e, f, g, h))]
+
+<span class="code-comment"># Después del último bloque, serializar el estado.</span>
+completo = b&#x27;&#x27;.join(x.to_bytes(w // 8, &#x27;big&#x27;) for x in estado)
+return completo[:bits_salida // 8]
+
+<span class="code-comment"># sha2() devuelve el resumen como texto hexadecimal.</span>
+return _procesar(datos, *_VARIANTES[variante]).hex()</code></pre>
+      </section>
+
+      <section class="variant-note" aria-labelledby="variants-title">
+        <h2 id="variants-title">Diferencias entre variantes</h2>
+        <div class="table-scroll" tabindex="0" aria-label="Parámetros de las variantes SHA-2">
+          <table>
+            <thead><tr><th>Variante</th><th>Palabra (w)</th><th>Bloque</th><th>Rondas</th><th>Salida</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">SHA-224</th><td>32 bits</td><td>512 bits</td><td>64</td><td>224 bits</td></tr>
+              <tr><th scope="row">SHA-256</th><td>32 bits</td><td>512 bits</td><td>64</td><td>256 bits</td></tr>
+              <tr><th scope="row">SHA-384</th><td>64 bits</td><td>1024 bits</td><td>80</td><td>384 bits</td></tr>
+              <tr><th scope="row">SHA-512</th><td>64 bits</td><td>1024 bits</td><td>80</td><td>512 bits</td></tr>
+              <tr><th scope="row">SHA-512/224</th><td>64 bits</td><td>1024 bits</td><td>80</td><td>224 bits</td></tr>
+              <tr><th scope="row">SHA-512/256</th><td>64 bits</td><td>1024 bits</td><td>80</td><td>256 bits</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Cada variante utiliza un estado inicial <code>iv</code> propio. SHA-512/224 y SHA-512/256 no se obtienen simplemente recortando SHA-512: primero se generan sus estados iniciales específicos.</p>
+        <p><code>W</code>: palabras del bloque · <code>_K[w]</code>: constantes de ronda · <code>mascara</code>: conserva los últimos <code>w</code> bits.</p>
+      </section>
+    </section>
   </main>
 </body>
 </html>
