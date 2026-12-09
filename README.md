@@ -1,4 +1,4 @@
-# SHA-2 · Laboratorio de hashes
+# Calculadora SHA-2
 
 Calculadora web de SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224 y SHA-512/256.
 Ejecuta **el archivo Python original del grupo** en el navegador mediante Pyodide; muestra los seis hashes a la vez.
@@ -7,7 +7,7 @@ Ejecuta **el archivo Python original del grupo** en el navegador mediante Pyodid
 
 - **Texto UTF-8:** acepta letras de cualquier idioma, tildes, ñ, números, símbolos y emojis. Conserva espacios, mayúsculas y formas Unicode, sin filtros. El texto vacío es válido.
 - **Archivo:** acepta cualquier tipo y calcula sus bytes originales, incluidos BOM y finales de línea. Un archivo vacío también es válido.
-- Cada resultado tiene un botón para copiar. Para comparar con otra calculadora, selecciona el algoritmo y pega su hash hexadecimal en la sección de referencia.
+- Los seis hashes se actualizan automáticamente al escribir, elegir un ejemplo o seleccionar un archivo. Cada resultado tiene un botón para copiar. Para comparar con otra calculadora, selecciona el algoritmo y pega su hash hexadecimal en la sección de referencia.
 - El editor del navegador representa los saltos de línea como LF. Para conservar exactamente un archivo con CRLF u otra codificación, utiliza Archivo.
 
 La primera carga descarga Pyodide desde su CDN. Los cálculos se realizan en un Worker para mantener la interfaz disponible; los textos y archivos no se envían a un servidor. Se puede cancelar un cálculo y reintentar si la carga falla.

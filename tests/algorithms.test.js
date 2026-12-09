@@ -13,11 +13,11 @@ test('las seis variantes se identifican por separado, incluso con la misma longi
 });
 
 test('UTF-8 conserva símbolos, tildes, emojis y alfabetos de otros idiomas', () => {
-  for (const value of [EXAMPLES.unicode, '中文 日本語 العربية', '@#$%&*<>[]{}', '👩🏽‍💻', 'a\0b']) {
+  for (const value of [...Object.values(EXAMPLES), '中文 日本語 العربية', '@#$%&*<>[]{}', '👩🏽‍💻', 'a\0b']) {
     assert.deepEqual([...encodeText(value)], [...Buffer.from(value, 'utf8')]);
     assert.equal(new TextDecoder().decode(encodeText(value)), value);
   }
-  assert.equal(encodeText(EXAMPLES.unicode).length, 29);
+  assert.equal(encodeText(EXAMPLES.emoji).length, 9);
 });
 
 test('no recorta espacios ni normaliza Unicode ni añade saltos de línea', () => {

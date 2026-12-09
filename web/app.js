@@ -3,7 +3,6 @@ import { ALGORITHMS, EXAMPLES, encodeText, checkReference } from './algorithms.j
 const get = id => document.getElementById(id);
 const text = get('text');
 const file = get('file');
-const calculate = get('calculate');
 const cards = new Map();
 let mode = 'text';
 let worker;
@@ -11,6 +10,10 @@ let engine = 'loading';
 let busy = false;
 let requestId = 0;
 let results = null;
+let activeRequestId = null;
+let pending = true;
+let timer = null;
+let composing = false;
 
 for (const algorithm of ALGORITHMS) {
   const card = document.createElement('article');
@@ -35,8 +38,6 @@ for (const algorithm of ALGORITHMS) {
 get('reference-algorithm').value = 'sha256';
 
 function updateControls() {
-  calculate.disabled = engine !== 'ready' || busy || (mode === 'file' && !file.files.length);
-  calculate.textContent = busy ? 'Calculando los seis hashes…' : 'Calcular los seis hashes';
   get('cancel').hidden = !busy;
   get('retry').hidden = engine !== 'error';
   get('results').setAttribute('aria-busy', String(busy));
@@ -56,7 +57,9 @@ function clearResults() {
     output.classList.add('empty');
     button.disabled = true;
   }
-  get('results-message').textContent = 'Introduce texto o elige un archivo y pulsa Calcular los seis hashes.';
+  get('results-message').textContent = mode === 'file' && !file.files.length
+    ? 'Selecciona un archivo para calcular sus hashes.'
+    : 'Los hashes se actualizan automáticamente al escribir o seleccionar un archivo.';
   updateReference();
 }
 
@@ -78,6 +81,7 @@ function startWorker() {
         engine = 'ready';
         get('engine-message').textContent = 'Calculadora lista. Los datos se procesan en tu navegador.';
         updateControls();
+        runPending();
         return;
       }
       if (data.type === 'init-error') {
@@ -87,8 +91,14 @@ function startWorker() {
         updateControls();
         return;
       }
-      if (data.id !== requestId || !busy) return;
+      if (data.id !== activeRequestId || !busy) return;
       busy = false;
+      activeRequestId = null;
+      if (data.id !== requestId) {
+        updateControls();
+        runPending();
+        return;
+      }
       if (data.type === 'result') {
         results = data.results;
         for (const algorithm of ALGORITHMS) {
@@ -102,9 +112,11 @@ function startWorker() {
         updateReference();
       } else {
         showError(data.message);
-        get('engine-message').textContent = 'La calculadora está lista para volver a intentarlo.';
+        get('engine-message').textContent = 'No se pudo completar el cálculo. Pulsa Reintentar.';
+        engine = 'error';
       }
       updateControls();
+      runPending();
     };
     active.onerror = event => {
       event.preventDefault();
@@ -122,17 +134,20 @@ function startWorker() {
   }
 }
 
-function invalidate() {
+function invalidate(delay = 0) {
   requestId++;
+  clearTimeout(timer);
+  timer = null;
+  pending = true;
   clearResults();
   get('operation-error').hidden = true;
-  if (busy) {
-    busy = false;
-    worker?.terminate();
-    startWorker();
+  if (engine === 'idle') startWorker();
+  if (engine === 'ready' && !busy) get('engine-message').textContent = 'Actualizando hashes…';
+  updateControls();
+  if (delay) {
+    timer = setTimeout(() => { timer = null; runPending(); }, delay);
   } else {
-    if (engine === 'ready') get('engine-message').textContent = 'Calculadora lista.';
-    updateControls();
+    runPending();
   }
 }
 
@@ -168,7 +183,9 @@ for (const kind of ['text', 'file']) {
     get(`${next}-tab`).focus();
   });
 }
-text.addEventListener('input', () => { invalidate(); updateSize(); });
+text.addEventListener('input', () => { invalidate(250); updateSize(); });
+text.addEventListener('compositionstart', () => { composing = true; });
+text.addEventListener('compositionend', () => { composing = false; invalidate(250); updateSize(); });
 file.addEventListener('change', () => { invalidate(); updateSize(); });
 get('reference').addEventListener('input', updateReference);
 get('reference-algorithm').addEventListener('change', updateReference);
@@ -183,9 +200,16 @@ for (const button of document.querySelectorAll('[data-example]')) {
   });
 }
 
-calculate.addEventListener('click', async () => {
-  if (calculate.disabled) return;
-  const id = ++requestId;
+async function runPending() {
+  if (!pending || timer !== null || composing || busy || engine !== 'ready') return;
+  if (mode === 'file' && !file.files.length) {
+    pending = false;
+    get('engine-message').textContent = 'Selecciona un archivo.';
+    return;
+  }
+  const id = requestId;
+  activeRequestId = id;
+  pending = false;
   busy = true;
   clearResults();
   get('operation-error').hidden = true;
@@ -193,28 +217,55 @@ calculate.addEventListener('click', async () => {
   updateControls();
   try {
     const buffer = mode === 'text' ? encodeText(text.value).buffer : await file.files[0].arrayBuffer();
-    if (id !== requestId) return;
+    if (id !== activeRequestId) return;
+    if (id !== requestId) {
+      busy = false;
+      activeRequestId = null;
+      updateControls();
+      runPending();
+      return;
+    }
     worker.postMessage({ type: 'hash', id, buffer }, [buffer]);
   } catch {
-    if (id !== requestId) return;
+    if (id !== activeRequestId) return;
     busy = false;
+    activeRequestId = null;
+    if (id !== requestId) {
+      updateControls();
+      runPending();
+      return;
+    }
     showError('No se pudo leer la entrada. Selecciona el archivo de nuevo o reintenta.');
-    get('engine-message').textContent = 'Calculadora lista.';
+    engine = 'error';
+    get('engine-message').textContent = 'No se pudo completar el cálculo. Pulsa Reintentar.';
     updateControls();
   }
-});
+}
 
 get('cancel').addEventListener('click', () => {
-  invalidate();
+  requestId++;
+  clearTimeout(timer);
+  timer = null;
+  pending = false;
+  busy = false;
+  activeRequestId = null;
+  worker?.terminate();
+  worker = null;
+  engine = 'idle';
+  clearResults();
+  get('engine-message').textContent = 'Cálculo cancelado. Edita la entrada para volver a calcular.';
   get('results-message').textContent = 'Cálculo cancelado.';
+  updateControls();
 });
 get('retry').addEventListener('click', () => {
   worker?.terminate();
+  pending = true;
+  get('operation-error').hidden = true;
   startWorker();
 });
-window.addEventListener('pagehide', () => worker?.terminate());
+window.addEventListener('pagehide', () => { clearTimeout(timer); timer = null; worker?.terminate(); });
 window.addEventListener('pageshow', event => {
-  if (event.persisted) { busy = false; clearResults(); startWorker(); }
+  if (event.persisted) { busy = false; activeRequestId = null; pending = true; clearResults(); startWorker(); }
 });
 updateSize();
 startWorker();
